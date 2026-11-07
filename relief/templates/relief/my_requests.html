@@ -1,0 +1,10 @@
+{% extends "relief/base.html" %}{% block content %}
+<h3 class="mb-3">My requests</h3>
+{% for r in reqs %}<div class="panel mb-3">
+  <div class="d-flex justify-content-between"><b>{{ r.quantity }} {{ r.item.unit }} of {{ r.item.name }}</b><span class="text-muted small">{{ r.created|date:"d M Y, H:i" }}</span></div>
+  {% if r.status == 'Rejected' %}<div class="mt-2"><span class="tag tag-Rejected">Rejected</span> The warehouse could not send this.</div>
+  {% else %}<div class="steps">
+    <div class="{% if r.step >= 1 %}done{% endif %}">Pending</div><div class="{% if r.step >= 2 %}done{% endif %}">Approved</div>
+    <div class="{% if r.step >= 3 %}done{% endif %}">Dispatched</div><div class="{% if r.step >= 4 %}done{% endif %}">Delivered</div></div>{% endif %}
+</div>{% empty %}<div class="panel text-muted">You have not asked for anything yet. <a href="{% url 'dashboard' %}">Request supplies</a></div>{% endfor %}
+{% endblock %}

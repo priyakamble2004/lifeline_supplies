@@ -1,0 +1,22 @@
+{% extends "relief/base.html" %}{% block content %}
+<h3 class="mb-3">Stock</h3>
+<div class="panel mb-4"><h6>Add a supply</h6>
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="row g-2">
+    {% for f in form %}<div class="col-md-{% if f.name == 'name' or f.name == 'warehouse' %}6{% else %}3{% endif %}">
+      <label class="form-label small">{{ f.label }}</label>{{ f }}
+      {% for e in f.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>{% endfor %}
+    </div>
+    <button class="btn btn-teal mt-3">Add to stock</button></form></div>
+<div class="panel table-responsive"><table class="table mb-0">
+<thead><tr><th>Supply</th><th>Warehouse</th><th>In stock</th><th>Expiry</th><th>Add more</th><th></th></tr></thead><tbody>
+{% for i in items %}<tr>
+  <td class="fw-semibold">{{ i.name }}{% if i.is_low %} <span class="tag tag-Rejected">Low</span>{% endif %}</td>
+  <td>{{ i.warehouse }}</td><td>{{ i.quantity }} {{ i.unit }}</td>
+  <td>{% if i.expiry_date %}{{ i.expiry_date|date:"d M Y" }}{% if i.expiring %} <span class="tag tag-Pending">Soon</span>{% endif %}{% else %}-{% endif %}</td>
+  <td><form method="post" action="{% url 'add_stock' i.pk %}" class="d-flex gap-1">{% csrf_token %}
+    <input name="qty" type="number" min="1" class="form-control form-control-sm qty"><button class="btn btn-sm btn-outline-secondary">Add</button></form></td>
+  <td><form method="post" action="{% url 'delete_item' i.pk %}" onsubmit="return confirm('Remove {{ i.name|escapejs }} from stock?')">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted">No supplies yet. Add your first one above.</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

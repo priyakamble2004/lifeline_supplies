@@ -1,0 +1,19 @@
+{% extends "relief/base.html" %}{% block content %}
+<div class="auth panel">
+  <h3 class="mb-1">Create account</h3><p class="text-muted">Choose who you are. You will get the right pages.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% for f in form %}
+    <div class="mb-3 {% if f.name in 'centre_name city' %}centre-only{% endif %}">
+      <label class="form-label">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+      {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>{% endfor %}
+    <button class="btn btn-teal w-100">Create account</button>
+  </form>
+  <p class="mt-3 mb-0 text-center">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+</div>{% endblock %}
+{% block scripts %}<script>
+const role=document.getElementById("id_role");
+function toggle(){document.querySelectorAll(".centre-only").forEach(e=>e.style.display=role.value==="centre"?"":"none")}
+role.addEventListener("change",toggle);toggle();
+</script>{% endblock %}

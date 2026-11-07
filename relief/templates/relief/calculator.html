@@ -1,0 +1,23 @@
+{% extends "relief/base.html" %}{% block content %}
+<h3 class="mb-1">How much do we need?</h3>
+<p class="text-muted">Daily need per person × people × days. Change the numbers and the table updates.</p>
+<div class="panel mb-3"><div class="row g-3">
+  <div class="col-md-6"><label class="form-label">People in the camp</label><input id="people" type="number" min="1" value="{% if people %}{{ people }}{% endif %}" placeholder="Enter a number" class="form-control"></div>
+  <div class="col-md-6"><label class="form-label">For how many days</label><input id="days" type="number" min="1" value="1" class="form-control"></div></div></div>
+<div class="panel table-responsive"><table class="table mb-0" id="tbl"><thead><tr><th>Supply</th><th>Needed</th><th>In warehouse</th><th>Result</th></tr></thead><tbody>
+{% for i in items %}<tr data-rate="{{ i.daily_need|stringformat:'f' }}" data-stock="{{ i.quantity }}" data-unit="{{ i.unit }}">
+  <td>{{ i.name }}<div class="small text-muted">{{ i.daily_need|floatformat:"-2" }} {{ i.unit }} per person per day</div></td>
+  <td class="need"></td><td>{{ i.quantity }} {{ i.unit }}</td><td class="state"></td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">No supply has a daily need set yet.</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}
+{% block scripts %}<script>
+function calc(){
+  const p=+people.value||0, d=+days.value||0;
+  document.querySelectorAll("#tbl tbody tr[data-rate]").forEach(r=>{
+    const need=Math.round(r.dataset.rate*p*d*10)/10, short=Math.round(Math.max(0,need-r.dataset.stock)*10)/10;
+    r.querySelector(".need").textContent=need+" "+r.dataset.unit;
+    r.querySelector(".state").innerHTML=short>0?`<span class="tag tag-Rejected">Short by ${short} ${r.dataset.unit}</span>`:'<span class="tag tag-Delivered">Enough</span>';
+  });
+}
+people.addEventListener("input",calc);days.addEventListener("input",calc);calc();
+</script>{% endblock %}

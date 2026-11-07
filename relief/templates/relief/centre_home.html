@@ -1,0 +1,23 @@
+{% extends "relief/base.html" %}{% block content %}
+<h3 class="mb-1">Request supplies</h3>
+<p class="text-muted">Type how many you need next to a supply and press Request.</p>
+<div class="panel mb-3"><form method="post" class="row g-2 align-items-end">{% csrf_token %}
+  <div class="col-md-4"><label class="form-label small">Number of people in your camp</label>
+    <input name="people" type="number" min="1" value="{% if user.centre.people %}{{ user.centre.people }}{% endif %}" class="form-control" placeholder="Add when you know"></div>
+  <div class="col-md-2"><button name="save_people" value="1" class="btn btn-outline-secondary w-100">Save</button></div>
+  <div class="col-md-6 small text-muted">Optional. It is used by the "How much do we need?" page. You can change it any time.</div></form></div>
+<input id="search" class="form-control mb-3" style="max-width:280px" placeholder="Search supplies...">
+<div class="panel table-responsive"><table class="table mb-0" id="tbl">
+<thead><tr><th>Supply</th><th>Available</th><th>How many do you need?</th></tr></thead><tbody>
+{% for i in items %}<tr>
+  <td class="fw-semibold">{{ i.name }}</td>
+  <td>{% if i.quantity == 0 %}<span class="tag tag-Rejected">Out of stock</span>{% else %}{{ i.quantity }} {{ i.unit }}{% if i.is_low %} <span class="tag tag-Pending">Low</span>{% endif %}{% endif %}</td>
+  <td><form method="post" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="item" value="{{ i.pk }}">
+    <input name="qty" type="number" min="1" max="{{ i.quantity }}" class="form-control form-control-sm qty" {% if i.quantity == 0 %}disabled{% endif %}>
+    <button class="btn btn-sm btn-teal" {% if i.quantity == 0 %}disabled{% endif %}>Request</button></form></td></tr>
+{% empty %}<tr><td colspan="3" class="text-muted">The warehouse has not listed any supplies yet.</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}
+{% block scripts %}<script>
+search.addEventListener("input",()=>{const q=search.value.toLowerCase();
+document.querySelectorAll("#tbl tbody tr").forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?"":"none")});
+</script>{% endblock %}

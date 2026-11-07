@@ -1,0 +1,19 @@
+{% extends "relief/base.html" %}{% block content %}
+<h3 class="mb-1">Welcome, {{ user.username }}</h3>
+<p class="text-muted">A quick look at your warehouse today.</p>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat"><b>{{ count }}</b>Supplies in stock</div></div>
+  <div class="col-6 col-lg-3"><div class="stat warn"><b>{{ pending }}</b>Requests waiting</div></div>
+  <div class="col-6 col-lg-3"><div class="stat bad"><b>{{ low|length }}</b>Running low</div></div>
+  <div class="col-6 col-lg-3"><div class="stat bad"><b>{{ expiring|length }}</b>Expiring soon</div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="panel"><h6>Running low</h6>
+    {% for i in low %}<div class="d-flex justify-content-between border-bottom py-2"><span>{{ i.name }}</span><span class="text-danger fw-semibold">{{ i.quantity }} {{ i.unit }} left</span></div>
+    {% empty %}<p class="text-muted mb-0">Nothing is running low.</p>{% endfor %}</div></div>
+  <div class="col-lg-6"><div class="panel"><h6>Expiring within 30 days</h6>
+    {% for i in expiring %}<div class="d-flex justify-content-between border-bottom py-2"><span>{{ i.name }}</span><span class="text-warning fw-semibold">{% if i.days_to_expiry < 0 %}expired{% else %}in {{ i.days_to_expiry }} days{% endif %}</span></div>
+    {% empty %}<p class="text-muted mb-0">Nothing is close to expiry.</p>{% endfor %}</div></div>
+</div>
+{% if pending %}<a href="{% url 'requests' %}" class="btn btn-teal mt-4">Review {{ pending }} waiting request{{ pending|pluralize }}</a>{% endif %}
+{% endblock %}
