@@ -11,6 +11,8 @@ Live site: https://lifelinesupplies.pythonanywhere.com
 - **Individual or family**: does the same as a camp.
 
 ## Run it on your own computer
+You need Python 3.10 or newer. In a terminal, inside the folder that contains `manage.py`:
+
 First time only:
 
     pip install -r requirements.txt
@@ -25,6 +27,12 @@ Open http://127.0.0.1:8000
 
 Demo logins (password Demo@12345): demo_manager, demo_centre1, demo_centre2, demo_person1.
 To put the sample supplies in your own manager account: `python manage.py seed_demo --manager yourname`
+
+## Environment variables
+Running on your own computer needs none: it uses SQLite and debug mode by default.
+For a live site, `.env.example` lists every variable name with sample values (SECRET_KEY, DEBUG, CSRF_ORIGINS, and optional MySQL ones).
+Set them in your host's settings (on PythonAnywhere, in the WSGI file as shown in DEPLOY.md), then press Reload. Never commit real secrets.
+To make a SECRET_KEY: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
 
 ## Run the tests
 
