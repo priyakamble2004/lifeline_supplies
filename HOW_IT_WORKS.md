@@ -24,7 +24,7 @@ This website is like an online shop: the warehouse is the shop, the relief camps
 ## The database (4 tables)
 | Table | What it stores |
 |---|---|
-| Profile | each user's role: manager or relief centre |
+| Profile | each user's role: manager, relief camp or individual/family |
 | Item | a supply: name, warehouse, quantity, low level, daily need, expiry date |
 | Centre | a relief camp: name, city, number of people |
 | SupplyRequest | one centre, one item, a quantity, a status |
