@@ -1,23 +1,50 @@
-{% extends "relief/base.html" %}{% block content %}
+{% extends "relief/base.html" %}{% load static %}{% block content %}
 <h3 class="mb-1">Request supplies</h3>
-<p class="text-muted">Type how many you need next to a supply and press Request.</p>
-<div class="panel mb-3"><form method="post" class="row g-2 align-items-end">{% csrf_token %}
-  <div class="col-md-4"><label class="form-label small">Number of people in your camp</label>
-    <input name="people" type="number" min="1" value="{% if user.centre.people %}{{ user.centre.people }}{% endif %}" class="form-control" placeholder="Add when you know"></div>
-  <div class="col-md-2"><button name="save_people" value="1" class="btn btn-outline-secondary w-100">Save</button></div>
-  <div class="col-md-6 small text-muted">Optional. It is used by the "How much do we need?" page. You can change it any time.</div></form></div>
-<input id="search" class="form-control mb-3" style="max-width:280px" placeholder="Search supplies...">
-<div class="panel table-responsive"><table class="table mb-0" id="tbl">
-<thead><tr><th>Supply</th><th>Available</th><th>How many do you need?</th></tr></thead><tbody>
-{% for i in items %}<tr>
-  <td class="fw-semibold">{{ i.name }}</td>
-  <td>{% if i.quantity == 0 %}<span class="tag tag-Rejected">Out of stock</span>{% else %}{{ i.quantity }} {{ i.unit }}{% if i.is_low %} <span class="tag tag-Pending">Low</span>{% endif %}{% endif %}</td>
-  <td><form method="post" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="item" value="{{ i.pk }}">
-    <input name="qty" type="number" min="1" max="{{ i.quantity }}" class="form-control form-control-sm qty" {% if i.quantity == 0 %}disabled{% endif %}>
-    <button class="btn btn-sm btn-teal" {% if i.quantity == 0 %}disabled{% endif %}>Request</button></form></td></tr>
-{% empty %}<tr><td colspan="3" class="text-muted">The warehouse has not listed any supplies yet.</td></tr>{% endfor %}
-</tbody></table></div>{% endblock %}
+<p class="text-muted">Tap a supply, choose how many you need and press Request.</p>
+<div class="panel mb-3 py-2"><form method="post" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}
+  <label class="mb-0 small fw-semibold">{% if user.profile.role == 'person' %}People in your family{% else %}People in your camp{% endif %}</label>
+  <input name="people" type="number" min="1" value="{% if user.centre.people %}{{ user.centre.people }}{% endif %}" class="form-control form-control-sm" style="width:110px" placeholder="Number">
+  <button name="save_people" value="1" class="btn btn-sm btn-outline-secondary">Save</button>
+  <span class="small text-muted">Used by the "How much do we need?" page.</span></form></div>
+<h6 class="mb-2">1. Tap the supply you need</h6>
+<input id="search" class="form-control mb-3" style="max-width:300px" placeholder="Search supplies...">
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3" id="grid">
+{% for i in items %}<div class="col item-col">
+  <button type="button" class="item-card item-pick h-100 w-100" data-pk="{{ i.pk }}" data-name="{{ i.name }}" data-max="{{ i.quantity }}" data-unit="{{ i.unit }}" data-img="{% static i.icon %}" {% if i.quantity == 0 %}disabled{% endif %}>
+    <img src="{% static i.icon %}" alt="{{ i.name }}" class="item-img">
+    <div class="fw-semibold item-name">{{ i.name }}</div>
+    {% if i.quantity == 0 %}<span class="tag tag-Rejected mb-2">Out of stock</span>
+    {% else %}<div class="small text-muted">{{ i.quantity }} {{ i.unit }} available{% if i.is_low %} <span class="tag tag-Pending">Low</span>{% endif %}</div>{% endif %}
+  </button></div>
+{% empty %}<div class="col-12"><div class="panel text-muted">The warehouse has not listed any supplies yet.</div></div>{% endfor %}
+</div>
+<div id="requestBar" class="request-bar" hidden>
+  <form method="post" class="d-flex flex-wrap align-items-center gap-3">{% csrf_token %}
+    <input type="hidden" name="item" id="reqItem">
+    <div class="d-flex align-items-center gap-2"><img id="reqImg" class="thumb" alt=""><div><div class="fw-semibold" id="reqName"></div><div class="small text-muted" id="reqAvail"></div></div></div>
+    <div class="stepper"><button type="button" class="btn btn-light" data-step="-1">&minus;</button>
+      <input name="qty" id="reqQty" type="number" min="1" class="form-control text-center" placeholder="0">
+      <button type="button" class="btn btn-light" data-step="1">+</button></div>
+    <div class="d-flex gap-1">      <button type="button" class="btn btn-sm btn-outline-secondary" data-add="10">+10</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-add="50">+50</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-add="100">+100</button></div>
+    <button class="btn btn-teal">2. Request</button>
+    <button type="button" class="btn btn-link text-muted" id="reqClear">Cancel</button>
+  </form></div>{% endblock %}
 {% block scripts %}<script>
-search.addEventListener("input",()=>{const q=search.value.toLowerCase();
-document.querySelectorAll("#tbl tbody tr").forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?"":"none")});
+const $=id=>document.getElementById(id), bar=$("requestBar"), qty=$("reqQty");
+let max=0;
+function clamp(v){return Math.min(max,Math.max(0,v))||""}
+document.querySelectorAll(".item-pick").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".item-pick.selected").forEach(x=>x.classList.remove("selected"));
+  b.classList.add("selected"); max=+b.dataset.max;
+  $("reqItem").value=b.dataset.pk; $("reqImg").src=b.dataset.img; $("reqName").textContent=b.dataset.name;
+  $("reqAvail").textContent=max+" "+b.dataset.unit+" available"; qty.max=max; qty.value="";
+  bar.hidden=false; qty.focus();
+}));
+bar.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>qty.value=clamp((+qty.value||0)+(+b.dataset.step))));
+bar.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>qty.value=clamp((+qty.value||0)+(+b.dataset.add))));
+$("reqClear").addEventListener("click",()=>{bar.hidden=true;document.querySelectorAll(".item-pick.selected").forEach(x=>x.classList.remove("selected"))});
+$("search").addEventListener("input",()=>{const q=$("search").value.toLowerCase();
+document.querySelectorAll(".item-col").forEach(c=>c.style.display=c.textContent.toLowerCase().includes(q)?"":"none")});
 </script>{% endblock %}

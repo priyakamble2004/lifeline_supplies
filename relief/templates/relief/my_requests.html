@@ -1,7 +1,7 @@
-{% extends "relief/base.html" %}{% block content %}
+{% extends "relief/base.html" %}{% load static %}{% block content %}
 <h3 class="mb-3">My requests</h3>
 {% for r in reqs %}<div class="panel mb-3">
-  <div class="d-flex justify-content-between"><b>{{ r.quantity }} {{ r.item.unit }} of {{ r.item.name }}</b><span class="text-muted small">{{ r.created|date:"d M Y, H:i" }}</span></div>
+  <div class="d-flex justify-content-between"><span class="d-flex align-items-center gap-2"><img src="{% static r.item.icon %}" alt="" class="thumb"><b>{{ r.quantity }} {{ r.item.unit }} of {{ r.item.name }}</b></span><span class="text-muted small">{{ r.created|date:"d M Y, H:i" }}</span></div>
   {% if r.status == 'Rejected' %}<div class="mt-2"><span class="tag tag-Rejected">Rejected</span> The warehouse could not send this.</div>
   {% else %}<div class="steps">
     <div class="{% if r.step >= 1 %}done{% endif %}">Pending</div><div class="{% if r.step >= 2 %}done{% endif %}">Approved</div>

@@ -6,16 +6,19 @@ from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 
 from .forms import RegisterForm, ItemForm
-from .models import Item, SupplyRequest
+from .models import Item, SupplyRequest, PICTURE_DEFAULTS
 
 
-def role_required(role):
-    """Only lets users of the given role open a page."""
+REQUESTERS = ("centre", "person")  # relief camps and individuals both request supplies
+
+
+def role_required(*roles):
+    """Only lets users with one of the given roles open a page."""
     def deco(fn):
         @wraps(fn)
         @login_required
         def inner(request, *a, **kw):
-            if request.user.profile.role != role:
+            if request.user.profile.role not in roles:
                 messages.error(request, "You can't open that page.")
                 return redirect("dashboard")
             return fn(request, *a, **kw)
@@ -49,15 +52,25 @@ def dashboard(request):
 # ---------------- Warehouse manager ----------------
 @role_required("manager")
 def stock(request):
-    form = ItemForm(request.POST or None)
-    if form.is_valid():
-        item = form.save(commit=False)
-        item.manager = request.user
-        item.save()
-        messages.success(request, f"{item.name} added to stock.")
-        return redirect("stock")
     items = Item.objects.filter(manager=request.user).order_by("name")
-    return render(request, "relief/stock.html", {"form": form, "items": items})
+    warehouses = sorted({i.warehouse for i in items})
+    form = ItemForm(request.POST or None, warehouses=warehouses)
+    if form.is_valid():
+        d = form.cleaned_data
+        existing = Item.objects.filter(manager=request.user, name__iexact=d["name"], warehouse__iexact=d["warehouse"]).first()
+        if existing:  # same supply in the same warehouse: top it up instead of listing it twice
+            existing.quantity += d["quantity"]
+            existing.save()
+            item = existing
+            messages.success(request, f"Added {d['quantity']} {item.unit} to {item.name}.")
+        else:
+            item = form.save(commit=False)
+            item.manager = request.user
+            item.save()
+            messages.success(request, f"{item.name} added to stock.")
+        return redirect("stock")
+    return render(request, "relief/stock.html", {"form": form, "items": items, "warehouses": warehouses,
+                                                 "defaults": {k: {"name": n, "unit": u} for k, (n, u) in PICTURE_DEFAULTS.items()}})
 
 
 @role_required("manager")
@@ -118,7 +131,7 @@ def request_action(request, pk, action):
 
 
 # ---------------- Relief centre ----------------
-@role_required("centre")
+@role_required(*REQUESTERS)
 def centre_home(request):
     """Shows all supplies; each row has a small form to request that item."""
     if request.method == "POST" and "save_people" in request.POST:
@@ -145,13 +158,13 @@ def centre_home(request):
     return render(request, "relief/centre_home.html", {"items": Item.objects.order_by("name")})
 
 
-@role_required("centre")
+@role_required(*REQUESTERS)
 def my_requests(request):
     reqs = SupplyRequest.objects.filter(centre=request.user.centre).select_related("item").order_by("-created")
     return render(request, "relief/my_requests.html", {"reqs": reqs})
 
 
-@role_required("centre")
+@role_required(*REQUESTERS)
 def calculator(request):
     items = Item.objects.filter(daily_need__gt=0)
     return render(request, "relief/calculator.html", {"items": items, "people": request.user.centre.people})

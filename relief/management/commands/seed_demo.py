@@ -22,7 +22,8 @@ class Command(BaseCommand):
             manager.save()
         Profile.objects.get_or_create(user=manager, defaults={"role": "manager"})
         if Item.objects.filter(manager=manager, name="Drinking water").exists():
-            self.stdout.write("Demo data already added. Nothing to do.")
+            self.add_demo_person(manager)
+            self.stdout.write("Demo data already added. Nothing more to do.")
             return
         # name, stored at, unit, quantity, low level, daily need per person, days to expiry
         rows = [
@@ -59,6 +60,21 @@ class Command(BaseCommand):
             if status != "Pending":  # approved requests have already taken their stock
                 items[item].quantity -= qty
                 items[item].save()
+        self.add_demo_person(manager)
         self.stdout.write(self.style.SUCCESS("Demo data added."))
         self.stdout.write(f"Manager: {manager.username}" + (f" / {PASSWORD}" if created else " (your own password)"))
         self.stdout.write(f"Relief centres: demo_centre1, demo_centre2 / {PASSWORD}")
+        self.stdout.write(f"Individual: demo_person1 / {PASSWORD}")
+
+    def add_demo_person(self, manager):
+        """An individual (family) who asks for supplies. Safe to run more than once."""
+        user, new = User.objects.get_or_create(username="demo_person1")
+        if new:
+            user.set_password(PASSWORD)
+            user.save()
+        Profile.objects.get_or_create(user=user, defaults={"role": "person"})
+        person, made = Centre.objects.get_or_create(
+            user=user, defaults={"kind": "person", "name": "Ravi Kumar family", "city": "Pune", "people": 4})
+        item = Item.objects.filter(manager=manager, name="Drinking water").first()
+        if made and item:
+            SupplyRequest.objects.create(centre=person, item=item, quantity=20)

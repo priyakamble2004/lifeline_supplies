@@ -1,63 +1,71 @@
-# Deploying LifeLine Supplies for free (Render + Aiven MySQL)
+Deploying LifeLine Supplies on PythonAnywhere (free)
 
-You need: a GitHub account, an Aiven account (database) and a Render account (website).
-Neither Aiven nor Render asked for a card at sign-up when I checked, but free plans change,
-so look at each site's pricing page on the day you deploy.
+You need a free account at pythonanywhere.com. Your site will be at https://YOURNAME.pythonanywhere.com (this project uses lifelinesupplies). The database is SQLite (the db.sqlite3 file). It is kept between restarts on PythonAnywhere, so no separate database service is needed.
 
-## Step 1. Put the project on GitHub
-1. Create a new empty repository on github.com (for example `lifeline-supplies`). Do not tick "add README".
-2. In the project folder (the one with manage.py) run:
-```
-git init
-git add .
-git commit -m "LifeLine Supplies"
-git branch -M main
-git remote add origin https://github.com/YOUR-NAME/lifeline-supplies.git
-git push -u origin main
-```
+Step 1. Put the project on PythonAnywhere
 
-## Step 2. Create the database on Aiven
-1. Sign up at aiven.io and create a new service. Choose **MySQL** and the **Free** plan, then create it.
-2. Wait until it says Running, then open the service Overview page and note:
-   Host, Port, User, Password, Database name.
-3. Check that the service accepts connections from anywhere (Overview, "Allowed IP addresses").
+Either upload the project zip (Files tab, Upload a file, then in a Bash console unzip yourfile.zip -d lifeline_supplies), or clone it from GitHub in a Bash console:
 
-## Step 3. Create the website on Render
-1. Sign up at render.com with your GitHub account.
-2. New + then Web Service, then pick your repository.
-3. Fill in:
-   - Language: Python 3
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `sh start.sh`
-   - Instance Type: Free
-4. Add these environment variables:
+git clone https://github.com/YOUR-NAME/lifeline-supplies.git lifeline_supplies
 
-| Name | Value |
-|---|---|
-| SECRET_KEY | any long random text (30+ characters) |
-| DEBUG | 0 |
-| MYSQL_NAME | the Database name from Aiven (often defaultdb) |
-| MYSQL_USER | the User from Aiven (often avnadmin) |
-| MYSQL_PASSWORD | the Password from Aiven |
-| MYSQL_HOST | the Host from Aiven |
-| MYSQL_PORT | the Port from Aiven |
-| SEED_DEMO | 1 (adds sample data on the first start; set it to 0 afterwards) |
+The folder with manage.py should end up at /home/YOURNAME/lifeline_supplies.
 
-5. Click Create Web Service and wait for the build to finish.
-   Your site opens at https://your-name.onrender.com.
+Step 2. Create the virtualenv and install packages
 
-## Things to know
-- A free Render site goes to sleep after about 15 minutes without visitors.
-  The first visit afterwards takes 30 to 60 seconds. Open the site before your demo.
-- Do not use SQLite on Render's free plan: its files are erased on restart.
-  That is why the data lives in Aiven.
-- Demo logins after SEED_DEMO=1: demo_manager, demo_centre1, demo_centre2, password Demo@12345.
-- To update the site: change the code, then `git add .`, `git commit -m "update"`, `git push`.
-  Render redeploys by itself.
+In a Bash console:
 
-## If something goes wrong
-- Build fails with a Python version error: add the environment variable PYTHON_VERSION = 3.12.8 and redeploy.
-- "Set the SECRET_KEY environment variable": you forgot SECRET_KEY.
-- Login shows a CSRF error: make sure DEBUG is 0 and open the site with https.
-- Database error: re-check the five MYSQL_ values, and make sure the Aiven service is Running.
-- Open the Logs tab on Render and read the last red line. It nearly always names the problem.
+mkvirtualenv venv --python=python3.12
+pip install -r requirements.txt
+
+Later, to use it again: workon venv.
+
+Step 3. Set up the database and static files
+cd ~/lifeline_supplies
+python manage.py migrate
+python manage.py collectstatic --noinput
+Step 4. Create the web app
+Open the Web tab, then Add a new web app, choose Manual configuration and Python 3.12.
+Source code and Working directory: /home/YOURNAME/lifeline_supplies
+Virtualenv: /home/YOURNAME/.virtualenvs/venv
+Static files: add URL /static/ pointing to /home/YOURNAME/lifeline_supplies/staticfiles
+Click the WSGI configuration file link, delete everything in it, and paste:
+import os, sys
+path = "/home/YOURNAME/lifeline_supplies"
+if path not in sys.path:
+    sys.path.insert(0, path)
+os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
+os.environ["SECRET_KEY"] = "put-a-long-random-text-here-30-plus-characters"
+os.environ["DEBUG"] = "0"
+os.environ["CSRF_ORIGINS"] = "https://YOURNAME.pythonanywhere.com"
+from django.core.wsgi import get_wsgi_application
+application = get_wsgi_application()
+
+Replace YOURNAME everywhere, and use your own long random SECRET_KEY. 6. Click the green Reload button. Open your site.
+
+Step 5. First use
+
+Open /register/ and create your accounts: a Warehouse Manager first, then a relief camp or an individual/family. The warehouse manager taps a picture on the Stock page to add a supply. Optional sample data: python manage.py seed_demo (logins demo_manager, demo_centre1, demo_centre2, password Demo@12345).
+
+Updating the site later
+Change the files (upload the changed files in the Files tab, or git pull if you use GitHub).
+In a Bash console:
+workon venv
+cd ~/lifeline_supplies
+python manage.py migrate
+python manage.py collectstatic --noinput
+Click Reload on the Web tab, then press Ctrl+F5 in the browser.
+
+Your PC and the website are separate copies: a change on your PC does not appear online until you upload it. Do not upload your local db.sqlite3 over the live one, or you will replace the real data.
+
+Things to know
+A free PythonAnywhere site needs to be renewed: log in and press the "Run until 1 month from today" button on the Web tab about once a month, or the site is switched off.
+Free accounts can only reach a few websites from code. This project does not need any.
+If you add a model field, run python manage.py makemigrations on your PC, upload the new migration file, then run migrate on the server.
+If something goes wrong
+Always read the last lines of the Error log (Web tab). It nearly always names the problem.
+"no such column ...": the database is missing a migration. Run python manage.py migrate (and makemigrations first if it says there are changes not yet in a migration).
+Page has no colours or pictures: run collectstatic, check the Static files entry on the Web tab, then Reload.
+"No module named django": you are not in the virtualenv. Run workon venv.
+Login or a form shows a CSRF 403 error: open the site with https://, check CSRF_ORIGINS in the WSGI file, and open the page again in a fresh tab.
+The change is not visible: click Reload, then hard refresh (Ctrl+F5) or try an Incognito window.
+Camps only see requests go to the manager who owns that supply.

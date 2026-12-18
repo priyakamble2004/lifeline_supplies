@@ -1,22 +1,72 @@
-{% extends "relief/base.html" %}{% block content %}
-<h3 class="mb-3">Stock</h3>
-<div class="panel mb-4"><h6>Add a supply</h6>
+{% extends "relief/base.html" %}{% load static %}{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h3 class="mb-0">Stock</h3>
+  <button class="btn btn-teal" data-bs-toggle="collapse" data-bs-target="#addForm">+ Add a supply</button></div>
+<div id="addForm" class="collapse {% if form.errors or not items %}show{% endif %}"><div class="panel mb-4">
   <form method="post" novalidate>{% csrf_token %}
-    <div class="row g-2">
-    {% for f in form %}<div class="col-md-{% if f.name == 'name' or f.name == 'warehouse' %}6{% else %}3{% endif %}">
-      <label class="form-label small">{{ f.label }}</label>{{ f }}
-      {% for e in f.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>{% endfor %}
+    <h6 class="mb-1">1. Tap the supply you are adding</h6>
+    <div class="pic-grid pic-grid-lg">
+      {% for r in form.picture %}<label class="pic-tile">{{ r.tag }}
+        {% with "relief/img/"|add:r.data.value|add:".svg" as path %}<img src="{% static path %}" alt="">{% endwith %}
+        <span>{{ r.choice_label }}</span></label>{% endfor %}
     </div>
-    <button class="btn btn-teal mt-3">Add to stock</button></form></div>
+    {% for e in form.picture.errors %}<div class="text-danger small mt-2">{{ e }}</div>{% endfor %}
+
+    <div id="details" class="mt-4" hidden>
+      <h6 class="mb-2">2. How much, and where?</h6>
+      <div class="chosen d-flex align-items-center gap-2 mb-3"><img id="chosenImg" class="thumb" alt="">
+        <span class="fw-semibold fs-5" id="chosenName"></span></div>
+      <div class="row g-2">
+        <div class="col-md-3" id="nameBox" hidden><label class="form-label small">{{ form.name.label }}</label>{{ form.name }}
+          {% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+        <div class="col-6 col-md-3"><label class="form-label small">{{ form.quantity.label }}</label>{{ form.quantity }}
+          {% for e in form.quantity.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+        <div class="col-6 col-md-3"><label class="form-label small">{{ form.unit.label }}</label>{{ form.unit }}</div>
+        <div class="col-md-3"><label class="form-label small">{{ form.warehouse.label }}</label>{{ form.warehouse }}
+          {% for e in form.warehouse.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+      </div>
+      {% if warehouses %}<div class="mt-2 small text-muted">Your warehouses:
+        {% for w in warehouses %}<button type="button" class="btn btn-sm btn-outline-secondary py-0 wh-chip">{{ w }}</button> {% endfor %}</div>{% endif %}
+      <details class="mt-3" {% if form.low_level.errors or form.daily_need.errors or form.expiry_date.errors %}open{% endif %}>
+        <summary class="small fw-semibold">More options (alerts and calculator)</summary>
+        <div class="row g-2 mt-1">
+          {% for f in form %}{% if f.name == 'low_level' or f.name == 'daily_need' or f.name == 'expiry_date' %}
+          <div class="col-md-4"><label class="form-label small">{{ f.label }}</label>{{ f }}
+            {% for e in f.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+        </div></details>
+      <button class="btn btn-teal mt-3">Add to stock</button>
+    </div>
+  </form></div></div>
 <div class="panel table-responsive"><table class="table mb-0">
 <thead><tr><th>Supply</th><th>Warehouse</th><th>In stock</th><th>Expiry</th><th>Add more</th><th></th></tr></thead><tbody>
 {% for i in items %}<tr>
-  <td class="fw-semibold">{{ i.name }}{% if i.is_low %} <span class="tag tag-Rejected">Low</span>{% endif %}</td>
+  <td><div class="d-flex align-items-center gap-2"><img src="{% static i.icon %}" alt="" class="thumb"><span class="fw-semibold">{{ i.name }}</span>{% if i.is_low %} <span class="tag tag-Rejected">Low</span>{% endif %}</div></td>
   <td>{{ i.warehouse }}</td><td>{{ i.quantity }} {{ i.unit }}</td>
   <td>{% if i.expiry_date %}{{ i.expiry_date|date:"d M Y" }}{% if i.expiring %} <span class="tag tag-Pending">Soon</span>{% endif %}{% else %}-{% endif %}</td>
   <td><form method="post" action="{% url 'add_stock' i.pk %}" class="d-flex gap-1">{% csrf_token %}
     <input name="qty" type="number" min="1" class="form-control form-control-sm qty"><button class="btn btn-sm btn-outline-secondary">Add</button></form></td>
   <td><form method="post" action="{% url 'delete_item' i.pk %}" onsubmit="return confirm('Remove {{ i.name|escapejs }} from stock?')">{% csrf_token %}
     <button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>
-{% empty %}<tr><td colspan="6" class="text-muted">No supplies yet. Add your first one above.</td></tr>{% endfor %}
+{% empty %}<tr><td colspan="6" class="text-muted">No supplies yet. Press "Add a supply" to start.</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}
+{% block scripts %}{{ defaults|json_script:"defaults" }}
+<script>
+const defaults=JSON.parse(document.getElementById("defaults").textContent);
+const $=id=>document.getElementById(id), form=$("addForm").querySelector("form");
+function choose(){
+  const r=form.querySelector("input[name=picture]:checked"); if(!r) return;
+  const d=defaults[r.value], other=r.value==="box", img=r.parentElement.querySelector("img");
+  $("details").hidden=false;
+  $("chosenImg").src=img.src; $("chosenName").textContent=other?"Other supply":d.name;
+  $("nameBox").hidden=!other;
+  if(!other) $("id_name").value=d.name;
+  else if(!$("id_name").value||Object.values(defaults).some(x=>x.name===$("id_name").value)) $("id_name").value="";
+  if(!form.dataset.unitTouched) $("id_unit").value=d.unit;
+  (other?$("id_name"):$("id_quantity")).focus({preventScroll:false});
+}
+form.querySelectorAll("input[name=picture]").forEach(r=>r.addEventListener("change",choose));
+$("id_unit").addEventListener("change",()=>form.dataset.unitTouched="1");
+document.querySelectorAll(".wh-chip").forEach(b=>b.addEventListener("click",()=>{$("id_warehouse").value=b.textContent;$("id_warehouse").focus()}));
+$("id_warehouse").setAttribute("list","whlist");
+document.body.insertAdjacentHTML("beforeend","<datalist id='whlist'>{% for w in warehouses %}<option value=\"{{ w|escapejs }}\">{% endfor %}</datalist>");
+choose();
+</script>{% endblock %}

@@ -1,11 +1,11 @@
-{% extends "relief/base.html" %}{% block content %}
+{% extends "relief/base.html" %}{% load static %}{% block content %}
 <h3 class="mb-1">Requests</h3>
 <p class="text-muted">Approving a request takes that quantity out of your stock.</p>
 <div class="panel table-responsive"><table class="table mb-0">
-<thead><tr><th>#</th><th>Relief centre</th><th>Supply</th><th>Quantity</th><th>Status</th><th>Next step</th></tr></thead><tbody>
+<thead><tr><th>#</th><th>Requested by</th><th>Supply</th><th>Quantity</th><th>Status</th><th>Next step</th></tr></thead><tbody>
 {% for r in reqs %}<tr>
-  <td>{{ r.id }}</td><td>{{ r.centre.name }}<div class="small text-muted">{{ r.centre.city }}, {{ r.centre.people }} people</div></td>
-  <td>{{ r.item.name }}<div class="small {% if r.status == 'Pending' and r.quantity > r.item.quantity %}text-danger{% else %}text-muted{% endif %}">{{ r.item.quantity }} {{ r.item.unit }} in stock</div></td>
+  <td>{{ r.id }}</td><td>{{ r.centre.name }}{% if r.centre.kind == 'person' %} <span class="tag tag-Approved">Individual</span>{% endif %}<div class="small text-muted">{{ r.centre.city }}{% if r.centre.people %}, {{ r.centre.people }} people{% endif %}</div></td>
+  <td><div class="d-flex align-items-center gap-2"><img src="{% static r.item.icon %}" alt="" class="thumb"><div>{{ r.item.name }}<div class="small {% if r.status == 'Pending' and r.quantity > r.item.quantity %}text-danger{% else %}text-muted{% endif %}">{{ r.item.quantity }} {{ r.item.unit }} in stock</div></div></div></td>
   <td>{{ r.quantity }} {{ r.item.unit }}</td><td><span class="tag tag-{{ r.status }}">{{ r.status }}</span></td>
   <td>{% if r.status == 'Pending' %}
       <form method="post" action="{% url 'request_action' r.pk 'approve' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-teal">Approve</button></form>

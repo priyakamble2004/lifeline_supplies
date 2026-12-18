@@ -1,12 +1,12 @@
-{% extends "relief/base.html" %}{% block content %}
+{% extends "relief/base.html" %}{% load static %}{% block content %}
 <h3 class="mb-1">How much do we need?</h3>
 <p class="text-muted">Daily need per person × people × days. Change the numbers and the table updates.</p>
 <div class="panel mb-3"><div class="row g-3">
-  <div class="col-md-6"><label class="form-label">People in the camp</label><input id="people" type="number" min="1" value="{% if people %}{{ people }}{% endif %}" placeholder="Enter a number" class="form-control"></div>
+  <div class="col-md-6"><label class="form-label">{% if user.profile.role == 'person' %}People in your family{% else %}People in the camp{% endif %}</label><input id="people" type="number" min="1" value="{% if people %}{{ people }}{% endif %}" placeholder="Enter a number" class="form-control"></div>
   <div class="col-md-6"><label class="form-label">For how many days</label><input id="days" type="number" min="1" value="1" class="form-control"></div></div></div>
 <div class="panel table-responsive"><table class="table mb-0" id="tbl"><thead><tr><th>Supply</th><th>Needed</th><th>In warehouse</th><th>Result</th></tr></thead><tbody>
 {% for i in items %}<tr data-rate="{{ i.daily_need|stringformat:'f' }}" data-stock="{{ i.quantity }}" data-unit="{{ i.unit }}">
-  <td>{{ i.name }}<div class="small text-muted">{{ i.daily_need|floatformat:"-2" }} {{ i.unit }} per person per day</div></td>
+  <td><div class="d-flex align-items-center gap-2"><img src="{% static i.icon %}" alt="" class="thumb"><div>{{ i.name }}<div class="small text-muted">{{ i.daily_need|floatformat:"-2" }} {{ i.unit }} per person per day</div></div></div></td>
   <td class="need"></td><td>{{ i.quantity }} {{ i.unit }}</td><td class="state"></td></tr>
 {% empty %}<tr><td colspan="4" class="text-muted">No supply has a daily need set yet.</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}

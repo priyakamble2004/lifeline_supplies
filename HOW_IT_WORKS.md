@@ -6,10 +6,11 @@ This website is like an online shop: the warehouse is the shop, the relief camps
 
 **Warehouse manager** keeps the stock list, then approves or rejects the requests that come in.
 **Relief camp** looks at what is available, asks for what it needs, and watches the request move along.
+**Individual or family** can also register and request supplies in exactly the same way as a camp.
 
 ## The whole flow
 1. Manager adds supplies (name, warehouse, quantity, expiry date).
-2. Camp registers with just its name and city (the number of people is added later on its home page), logs in, sees the supplies, types a quantity and presses Request. Status: **Pending**.
+2. A camp or an individual registers with just its name and city (the number of people is added later on its home page), logs in, sees the supplies, types a quantity and presses Request. Status: **Pending**.
 3. Manager opens Requests and presses **Approve** (or Reject).
    Approving takes the quantity out of stock. If there isn't enough, the app says so.
 4. Manager presses **Mark dispatched**, then **Mark delivered**.
@@ -51,3 +52,6 @@ This website is like an online shop: the warehouse is the shop, the relief camps
 - **Why can't a camp ask for more than is available?** The app compares the quantity with the stock before saving the request, and checks again at approval.
 - **How are passwords kept safe?** Django stores them as hashes, never as plain text.
 - **Why Django?** It gives login, forms, the database and security built in, so the code stays short.
+
+## Pictures
+Each supply shows a picture (water bottle, biscuit packet, rice sack and so on). The picture is chosen from words in the supply's name; anything else gets a box icon.

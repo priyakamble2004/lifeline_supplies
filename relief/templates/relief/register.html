@@ -1,10 +1,10 @@
 {% extends "relief/base.html" %}{% block content %}
 <div class="auth panel">
-  <h3 class="mb-1">Create account</h3><p class="text-muted">Choose who you are. You will get the right pages.</p>
+  <h3 class="mb-1">Create account</h3><p class="text-muted">Choose who you are: a warehouse manager, a relief camp, or an individual or family who needs supplies.</p>
   <form method="post" novalidate>{% csrf_token %}
     {% for f in form %}
     <div class="mb-3 {% if f.name in 'centre_name city' %}centre-only{% endif %}">
-      <label class="form-label">{{ f.label }}</label>{{ f }}
+      <label class="form-label" id="lbl_{{ f.name }}">{{ f.label }}</label>{{ f }}
       {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
       {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>{% endfor %}
@@ -14,6 +14,10 @@
 </div>{% endblock %}
 {% block scripts %}<script>
 const role=document.getElementById("id_role");
-function toggle(){document.querySelectorAll(".centre-only").forEach(e=>e.style.display=role.value==="centre"?"":"none")}
+function toggle(){
+  const needsName=role.value==="centre"||role.value==="person";
+  document.querySelectorAll(".centre-only").forEach(e=>e.style.display=needsName?"":"none");
+  document.getElementById("lbl_centre_name").textContent=role.value==="person"?"Your name or family name":"Camp name";
+}
 role.addEventListener("change",toggle);toggle();
 </script>{% endblock %}
