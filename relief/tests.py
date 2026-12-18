@@ -471,12 +471,16 @@ class PicturePicker(TestCase):
         self.add("Drinking water", "milk")
         self.assertEqual(Item.objects.get().icon, "relief/img/milk.svg")
 
-    def test_without_a_choice_the_name_decides(self):
+    def test_without_a_choice_nothing_is_saved(self):
         self.add("Drinking water")
+        self.assertEqual(Item.objects.count(), 0)
+
+    def test_old_item_without_a_picture_uses_the_name(self):
+        make_item(self.manager, name="Drinking water")
         self.assertEqual(Item.objects.get().icon, "relief/img/water.svg")
 
-    def test_unknown_name_gets_the_box(self):
-        self.add("Tarpaulin")
+    def test_old_item_with_unknown_name_gets_the_box(self):
+        make_item(self.manager, name="Tarpaulin")
         self.assertEqual(Item.objects.get().icon, "relief/img/box.svg")
 
     def test_invalid_picture_is_refused(self):
@@ -505,5 +509,5 @@ class PictureTilesOnTheForm(TestCase):
     def test_chosen_tile_is_remembered_after_an_error(self):
         make_manager("m1")
         page = login("m1").post("/stock/", {"name": "", "warehouse": "", "quantity": "", "picture": "milk"})
-        self.assertContains(page, "Enter the supply name")
-        self.assertContains(page, 'value="milk" class="pic-radio" id="id_picture_3" checked')
+        self.assertContains(page, "Enter the quantity")
+        self.assertContains(page, 'value="milk" class="pic-radio" id="id_picture_2" required checked')
