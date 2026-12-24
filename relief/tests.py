@@ -471,16 +471,12 @@ class PicturePicker(TestCase):
         self.add("Drinking water", "milk")
         self.assertEqual(Item.objects.get().icon, "relief/img/milk.svg")
 
-    def test_without_a_choice_nothing_is_saved(self):
+    def test_without_a_choice_the_name_decides(self):
         self.add("Drinking water")
-        self.assertEqual(Item.objects.count(), 0)
-
-    def test_old_item_without_a_picture_uses_the_name(self):
-        make_item(self.manager, name="Drinking water")
         self.assertEqual(Item.objects.get().icon, "relief/img/water.svg")
 
-    def test_old_item_with_unknown_name_gets_the_box(self):
-        make_item(self.manager, name="Tarpaulin")
+    def test_unknown_name_gets_the_box(self):
+        self.add("Tarpaulin")
         self.assertEqual(Item.objects.get().icon, "relief/img/box.svg")
 
     def test_invalid_picture_is_refused(self):
@@ -509,5 +505,43 @@ class PictureTilesOnTheForm(TestCase):
     def test_chosen_tile_is_remembered_after_an_error(self):
         make_manager("m1")
         page = login("m1").post("/stock/", {"name": "", "warehouse": "", "quantity": "", "picture": "milk"})
-        self.assertContains(page, "Enter the quantity")
-        self.assertContains(page, 'value="milk" class="pic-radio" id="id_picture_2" required checked')
+        self.assertContains(page, "Enter the supply name")
+        self.assertContains(page, 'value="milk" class="pic-radio" id="id_picture_3" checked')
+
+
+
+class PersonSeesNearbyWarehouseStock(TestCase):
+    def setUp(self):
+        m = User.objects.create_user("m_one", password="x")
+        Profile.objects.create(user=m, role="manager")
+        Item.objects.create(manager=m, name="Rice", warehouse="pune", unit="kg", quantity=20)
+        Item.objects.create(manager=m, name="Blankets", warehouse="Mumbai", unit="pieces", quantity=300)
+        p = User.objects.create_user("person1", password="x")
+        Profile.objects.create(user=p, role="person")
+        Centre.objects.create(user=p, kind="person", name="P", city="Pune")
+        self.client.login(username="person1", password="x")
+
+    def test_default_shows_only_own_city_warehouse(self):
+        page = self.client.get("/")
+        self.assertContains(page, "20 kg available")
+        self.assertNotContains(page, "300 pieces")
+
+    def test_all_warehouses_option(self):
+        page = self.client.get("/", {"show": "all"})
+        self.assertContains(page, "20 kg available")
+        self.assertContains(page, "300 pieces available")
+
+    def test_pick_one_other_warehouse(self):
+        page = self.client.get("/", {"show": "mumbai"})
+        self.assertContains(page, "300 pieces available")
+        self.assertNotContains(page, "20 kg")
+
+    def test_city_without_warehouse_falls_back_to_all(self):
+        self.client.get("/logout/")
+        u = User.objects.create_user("far", password="x")
+        Profile.objects.create(user=u, role="person")
+        Centre.objects.create(user=u, kind="person", name="F", city="Nagpur")
+        self.client.login(username="far", password="x")
+        page = self.client.get("/")
+        self.assertContains(page, "No warehouse in Nagpur")
+        self.assertContains(page, "300 pieces available")
