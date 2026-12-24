@@ -155,7 +155,26 @@ def centre_home(request):
             SupplyRequest.objects.create(centre=request.user.centre, item=item, quantity=int(qty))
             messages.success(request, f"Requested {qty} {item.unit} of {item.name}.")
             return redirect("my_requests")
-    return render(request, "relief/centre_home.html", {"items": Item.objects.order_by("name")})
+    city = request.user.centre.city.strip()
+    everything = Item.objects.order_by("name")
+    names = {}
+    for w in everything.values_list("warehouse", flat=True):
+        names.setdefault(w.strip().lower(), w.strip().title())
+    warehouses = sorted(names.items(), key=lambda x: x[1])
+    show = request.GET.get("show", "near").strip().lower()
+    notice = ""
+    if show == "all":
+        items = everything
+    elif show in names:
+        items = everything.filter(warehouse__iexact=show)
+    else:
+        show = "near"
+        items = everything.filter(warehouse__icontains=city) if city else everything.none()
+        if not items.exists():
+            items = everything
+            notice = f"No warehouse in {city} has listed supplies yet, so all warehouses are shown."
+    return render(request, "relief/centre_home.html", {"items": items, "warehouses": warehouses, "show": show,
+                                                       "city": city, "notice": notice})
 
 
 @role_required(*REQUESTERS)
